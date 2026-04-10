@@ -5,6 +5,8 @@ import com.example.demo2.Exceptions.NoUpdationFoundException;
 import com.example.demo2.Repo.SubjectRepo;
 import com.example.demo2.dto.SubjectsDto;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +25,7 @@ public class SubjectServiceImpl implements SubjectService{
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @Cacheable(value = "subjectCache")
     public SubjectsDto registerSubject(SubjectsDto subjects) {
         SubjectsDto registedSubjects = repo.saveAndFlush(subjects);
         LOGGER.info("Subject combination registered with id: "+registedSubjects.getId()+" for student id "+registedSubjects.getStu_id());
@@ -31,6 +34,7 @@ public class SubjectServiceImpl implements SubjectService{
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "subjectCache")
     public List<SubjectsDto> getAllSubjectData() {
         LOGGER.info("Fetching Subject combinations of students:");
         List<SubjectsDto> allSubData = repo.findAll().stream().sorted().collect(Collectors.toList());
@@ -39,6 +43,7 @@ public class SubjectServiceImpl implements SubjectService{
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @Cacheable(value = "subjectCache")
     public List<SubjectsDto> registerBulkSubject(List<SubjectsDto> listOfSubjects) {
         LOGGER.info("Saving list of subjects into subject database");
         List<SubjectsDto> bulkResp = repo.saveAllAndFlush(listOfSubjects);
@@ -46,6 +51,8 @@ public class SubjectServiceImpl implements SubjectService{
     }
 
     @Override
+    @Transactional(readOnly = true)
+    @Cacheable(value = "subjectCache",key = "#id")
     public SubjectsDto getSubjectBySubId(Integer id) throws NoSubjectFoundException {
         if(repo.existsById(id)){
             LOGGER.info("Subject details found with id "+id);
@@ -59,6 +66,8 @@ public class SubjectServiceImpl implements SubjectService{
     }
 
     @Override
+    @Transactional(readOnly = true)
+    @Cacheable(value = "subjectCache",key = "#stu_id")
     public SubjectsDto getSubByStuId(Integer stu_id) throws NoSubjectFoundException {
         Optional<SubjectsDto> subject = repo.getSubByStuId(stu_id);
 
@@ -75,6 +84,7 @@ public class SubjectServiceImpl implements SubjectService{
     }
 
     @Override
+    @CachePut(value = "subjectCache")
     public SubjectsDto updateSubjectData(SubjectsDto subject) throws NoSubjectFoundException, NoUpdationFoundException {
 
         Optional<SubjectsDto> existingSubject = repo.findById(subject.getId());
